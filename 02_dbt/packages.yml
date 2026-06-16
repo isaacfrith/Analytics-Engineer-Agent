@@ -1,0 +1,12 @@
+packages:
+  # Core dbt utilities (cross-database macros, testing helpers)
+  - package: dbt-labs/dbt_utils
+    version: [">=1.1.0", "<2.0.0"]
+
+  # Extended test library (freshness, distributions, cardinality)
+  - package: calogica/dbt_expectations
+    version: [">=0.10.0", "<1.0.0"]
+
+  # Audit helper for comparing model outputs across environments
+  - package: dbt-labs/audit_helper
+    version: [">=0.11.0", "<1.0.0"]

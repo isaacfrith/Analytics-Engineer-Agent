@@ -1,0 +1,4 @@
+# dbt runner dependencies
+# Install with: pip install -r 02_dbt/requirements.txt
+dbt-databricks>=1.8.0,<2.0.0
+dbt-utils>=1.1.0

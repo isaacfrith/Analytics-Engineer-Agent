@@ -1,0 +1,41 @@
+# terraform.tfvars.example — Copy to terraform.tfvars and fill in values
+# NEVER commit terraform.tfvars (it's in .gitignore)
+
+# ─── General ──────────────────────────────────────────────────────────────────
+aws_region   = "us-east-1"
+aws_profile  = "default"
+environment  = "dev"
+project_name = "supercharged-analyst"
+
+# ─── Databricks ───────────────────────────────────────────────────────────────
+databricks_host         = "https://YOUR_WORKSPACE.cloud.databricks.com"
+databricks_token        = "dapi_REPLACE_ME"
+databricks_catalog_name = "supercharged_analyst"
+
+# ─── S3 ───────────────────────────────────────────────────────────────────────
+# Must be globally unique
+s3_raw_bucket_name = "supercharged-analyst-raw-YOUR_ACCOUNT_ID"
+
+# ─── GitHub Actions OIDC ──────────────────────────────────────────────────────
+# Set to "org/repo" to enable GitHub Actions OIDC federation
+# Leave empty to skip OIDC setup
+github_repo = ""
+
+# ─── Data Sources ─────────────────────────────────────────────────────────────
+# Add sources here after creating extraction scripts.
+# Each entry auto-generates: Glue job + EventBridge schedule + Lambda trigger.
+#
+# sources = {
+#   stripe = {
+#     schedule    = "rate(1 day)"
+#     glue_script = "01_extraction/stripe/main.py"
+#     secret_name = "stripe-api-key"
+#   }
+#   hubspot = {
+#     schedule    = "rate(6 hours)"
+#     glue_script = "01_extraction/hubspot/main.py"
+#     secret_name = "hubspot-api-key"
+#   }
+# }
+
+sources = {}

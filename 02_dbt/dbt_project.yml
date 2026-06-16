@@ -1,0 +1,52 @@
+name: 'supercharged_analyst'
+version: '1.0.0'
+config-version: 2
+
+profile: 'supercharged_analyst'
+
+# ─── Paths ────────────────────────────────────────────────────────────────────
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# ─── Unity Catalog ────────────────────────────────────────────────────────────
+# All models land in the 'supercharged_analyst' Unity Catalog catalog.
+# The schema is determined by the model path + generate_schema_name macro.
+
+models:
+  supercharged_analyst:
+    # Layer 1: Staging views (light-touch cleansing on raw sources)
+    1_staging_warehouses:
+      +materialized: view
+      +schema: staging_warehouses
+      +tags: ["staging"]
+
+    # Layer 2: Warehouse tables (cleaned, typed, deduplicated)
+    2_warehouses:
+      +materialized: table
+      +schema: warehouses
+      +tags: ["warehouse"]
+
+    # Layer 3: Staging mart views (business-logic joins before final marts)
+    3_staging_marts:
+      +materialized: view
+      +schema: staging_marts
+      +tags: ["staging_marts"]
+
+    # Layer 4: Fact & dimension mart tables (analytics-ready)
+    4_marts:
+      +materialized: table
+      +schema: marts
+      +tags: ["marts"]
+
+# ─── Variables ────────────────────────────────────────────────────────────────
+vars:
+  # Set the Unity Catalog catalog name. Override with --vars for CI.
+  databricks_catalog: "{{ env_var('DATABRICKS_CATALOG', 'supercharged_analyst') }}"

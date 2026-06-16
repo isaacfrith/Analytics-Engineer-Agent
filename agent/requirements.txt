@@ -1,0 +1,22 @@
+# LangChain agent dependencies
+# Install with: pip install -r agent/requirements.txt
+
+# ─── LangChain core ───────────────────────────────────────────────────────────
+langchain>=0.3.0,<0.4.0
+langgraph>=0.2.0,<0.3.0
+langchain-core>=0.3.0,<0.4.0
+
+# ─── AWS Bedrock LLM (primary) ────────────────────────────────────────────────
+langchain-aws>=0.2.0,<0.3.0
+boto3>=1.34.0
+
+# ─── OpenAI-compatible interface (optional: point at Bedrock endpoint) ────────
+langchain-openai>=0.2.0,<0.3.0
+
+# ─── Databricks SQL connector ─────────────────────────────────────────────────
+databricks-sql-connector>=3.4.0,<4.0.0
+
+# ─── Utilities ────────────────────────────────────────────────────────────────
+python-dotenv>=1.0.0
+rich>=13.7.0          # Pretty terminal output
+pydantic>=2.0.0,<3.0.0

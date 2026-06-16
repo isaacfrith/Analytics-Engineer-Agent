@@ -1,0 +1,124 @@
+name: CI — Lint & Push
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write   # Required for AWS OIDC federation
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  # ─── Lint Python ────────────────────────────────────────────────────────────
+  lint-python:
+    name: Lint Python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ruff
+        run: pip install ruff
+
+      - name: Lint Python
+        run: ruff check .
+
+      - name: Check formatting
+        run: ruff format --check .
+
+  # ─── Lint SQL ───────────────────────────────────────────────────────────────
+  lint-sql:
+    name: Lint SQL
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install sqlfluff
+        run: pip install sqlfluff dbt-databricks
+
+      - name: Lint SQL models
+        run: sqlfluff lint 02_dbt/models/ --dialect sparksql || true
+        # Non-blocking for now; remove `|| true` once SQL is clean
+
+  # ─── Lint Terraform ─────────────────────────────────────────────────────────
+  lint-terraform:
+    name: Lint Terraform
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9"
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive infra/terraform/
+
+  # ─── Build & Push Docker Images to ECR ──────────────────────────────────────
+  docker-push:
+    name: Build & Push to ECR
+    runs-on: ubuntu-latest
+    needs: [lint-python, lint-sql]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_OIDC_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push extraction images
+        env:
+          ECR_REGISTRY: ${{ steps.ecr-login.outputs.registry }}
+          ECR_REPOSITORY: supercharged-analyst
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          # Build and push each extraction source that has a Dockerfile
+          for source_dir in 01_extraction/*/; do
+            source_name=$(basename "$source_dir")
+            if [ -f "${source_dir}Dockerfile" ]; then
+              echo "Building ${source_name}..."
+              docker build -t "$ECR_REGISTRY/$ECR_REPOSITORY:${source_name}-${IMAGE_TAG}" "$source_dir"
+              docker push "$ECR_REGISTRY/$ECR_REPOSITORY:${source_name}-${IMAGE_TAG}"
+
+              # Also tag as latest
+              docker tag "$ECR_REGISTRY/$ECR_REPOSITORY:${source_name}-${IMAGE_TAG}" \
+                         "$ECR_REGISTRY/$ECR_REPOSITORY:${source_name}-latest"
+              docker push "$ECR_REGISTRY/$ECR_REPOSITORY:${source_name}-latest"
+              echo "Pushed ${source_name} ✓"
+            fi
+          done
+
+      - name: Upload Glue scripts to S3
+        env:
+          GLUE_BUCKET: ${{ secrets.GLUE_SCRIPTS_BUCKET }}
+        run: |
+          if [ -n "$GLUE_BUCKET" ]; then
+            for source_dir in 01_extraction/*/; do
+              source_name=$(basename "$source_dir")
+              if [ -f "${source_dir}main.py" ]; then
+                aws s3 cp "${source_dir}main.py" \
+                  "s3://${GLUE_BUCKET}/glue-scripts/${source_name}/main.py"
+                echo "Uploaded Glue script for ${source_name} ✓"
+              fi
+            done
+          fi

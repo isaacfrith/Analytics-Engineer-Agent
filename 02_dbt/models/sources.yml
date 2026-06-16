@@ -1,0 +1,35 @@
+version: 2
+
+# ─── Example Source Definition ────────────────────────────────────────────────
+# This file declares where raw data lives in Unity Catalog.
+# Each source maps to tables landed by the 01_extraction/ jobs into S3,
+# which are then auto-discovered by Databricks as external tables in the 'raw' schema.
+#
+# Add a new source block for each data source you onboard.
+# The 'add_data_source' agent skill will scaffold this for you.
+
+sources:
+  - name: example_source
+    description: >
+      Example data source. Replace with your actual source name and tables.
+      Raw data is landed in S3 and registered as a Unity Catalog external table
+      in the 'raw' schema.
+    catalog: "{{ env_var('DATABRICKS_CATALOG', 'supercharged_analyst') }}"
+    schema: raw
+    tables:
+      - name: example_table
+        description: "Raw example table landed from S3 by the extraction job."
+        columns:
+          - name: id
+            description: "Primary key"
+            tests:
+              - not_null
+              - unique
+          - name: created_at
+            description: "Record creation timestamp (UTC)"
+            tests:
+              - not_null
+          - name: _extracted_at
+            description: "Timestamp when the extraction job ran"
+            tests:
+              - not_null

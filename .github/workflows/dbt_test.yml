@@ -1,0 +1,40 @@
+name: dbt — Compile Check
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "02_dbt/**"
+
+jobs:
+  dbt-compile:
+    name: dbt Compile
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dbt-databricks
+        run: pip install dbt-databricks
+
+      - name: Install dbt packages
+        run: dbt deps --profiles-dir 02_dbt --project-dir 02_dbt
+        env:
+          DATABRICKS_HOST: "https://placeholder.cloud.databricks.com"
+          DATABRICKS_TOKEN: "placeholder"
+          DATABRICKS_HTTP_PATH: "/sql/1.0/warehouses/placeholder"
+          DATABRICKS_CATALOG: "supercharged_analyst"
+
+      - name: dbt compile (syntax validation)
+        run: dbt compile --profiles-dir 02_dbt --project-dir 02_dbt
+        env:
+          # These are placeholder values — compile only validates SQL syntax,
+          # it does not connect to Databricks.
+          DATABRICKS_HOST: "https://placeholder.cloud.databricks.com"
+          DATABRICKS_TOKEN: "placeholder"
+          DATABRICKS_HTTP_PATH: "/sql/1.0/warehouses/placeholder"
+          DATABRICKS_CATALOG: "supercharged_analyst"
